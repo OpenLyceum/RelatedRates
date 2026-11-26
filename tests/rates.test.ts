@@ -74,4 +74,19 @@ describe("related rates", () => {
     expect(model.sizeProperty.value).toBe(settings.implicit.start);
     model.dispose();
   });
+
+  it("clears an old prediction on manual edits while preserving it as time advances", () => {
+    const model = new RelatedRatesModel("conical-tank");
+    model.predict("smaller");
+    model.stepOnce(0.2);
+    expect(model.answer.value).toBe("smaller");
+    model.rateProperty.value = 0;
+    expect(model.answer.value).toBeNull();
+    expect(model.prediction.value).toBeNull();
+    model.predict("same");
+    expect(model.answer.value).toBe("same");
+    model.sizeProperty.value = 2.5;
+    expect(model.answer.value).toBeNull();
+    model.dispose();
+  });
 });

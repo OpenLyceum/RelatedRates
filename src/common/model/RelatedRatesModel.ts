@@ -130,15 +130,21 @@ export class RelatedRatesModel implements TModel {
   public readonly answer = new Property<Trend | null>(null);
   /** How many lines of the derivation are showing. */
   public readonly revealed = new NumberProperty(0);
+  private advancing = false;
 
   public constructor(scene: Scene) {
     this.scene = scene;
     this.sizeProperty = new NumberProperty(settings[this.kind].start);
     this.rateProperty = new NumberProperty(settings[this.kind].rate);
+    this.rateProperty.lazyLink(() => this.clearPrediction());
+    this.sizeProperty.lazyLink(() => {
+      if (!this.advancing) {
+        this.clearPrediction();
+      }
+    });
     this.rule.lazyLink(() => {
       this.timer.reset();
-      this.prediction.reset();
-      this.answer.reset();
+      this.clearPrediction();
       this.revealed.reset();
       this.sizeProperty.value = settings[this.kind].start;
       this.rateProperty.value = settings[this.kind].rate;
@@ -159,13 +165,23 @@ export class RelatedRatesModel implements TModel {
     this.prediction.value = guess;
   }
 
+  private clearPrediction(): void {
+    this.prediction.reset();
+    this.answer.reset();
+  }
+
   public revealStep(): void {
     this.revealed.value = Math.min(DERIVATION_STEPS, this.revealed.value + 1);
   }
 
   public stepOnce(dt: number): void {
     const result = advance(this.kind, this.sizeProperty.value, this.rateProperty.value, dt);
-    this.sizeProperty.value = result.size;
+    this.advancing = true;
+    try {
+      this.sizeProperty.value = result.size;
+    } finally {
+      this.advancing = false;
+    }
     this.timer.advance(result.elapsed);
     if (result.stopped) {
       this.timer.isPlayingProperty.value = false;
@@ -183,8 +199,7 @@ export class RelatedRatesModel implements TModel {
     this.rule.reset();
     this.sizeProperty.reset();
     this.rateProperty.reset();
-    this.prediction.reset();
-    this.answer.reset();
+    this.clearPrediction();
     this.revealed.reset();
   }
 
