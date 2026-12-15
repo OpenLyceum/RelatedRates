@@ -1,5 +1,6 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
 } from "scenerystack/scenery-phet";
@@ -8,7 +9,8 @@ import { HandleKeyboardHelpSection } from "../../common/HandleKeyboardHelpSectio
 export class RuleLabKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     super(
-      [new BasicActionsKeyboardHelpSection()],
+      // The relation is chosen from a combo box.
+      [new ComboBoxKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
       [new SliderControlsKeyboardHelpSection(), new HandleKeyboardHelpSection(["horizontal"])],
     );
   }
