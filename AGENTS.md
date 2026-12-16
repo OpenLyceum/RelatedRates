@@ -26,6 +26,7 @@ Related Rates (`related-rates`) links the rates of two quantities tied by an equ
 ## Compliance carve-outs
 
 - `memory-leak:PlotHandle` — file-private drag handle inside the plot/lesson view; not exported for `describeDisposalLeaks`.
+- `skill:keyboard-help-sections`: `ConicalTankScreen`, `OilSlickScreen`, and `SlidingLadderScreen` share `common/RelatedRatesView.ts` with `RuleLabScreen`, which conditionally renders the relation `ComboBox` only when `isRuleLab` is true (`RuleLabKeyboardHelpContent` already includes `ComboBoxKeyboardHelpSection`).
 
 ## Testing
 
