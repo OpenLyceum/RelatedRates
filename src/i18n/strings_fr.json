@@ -34,6 +34,22 @@
         "controlArea": "Réglez la mesure et le taux d’entrée, lancez ou avancez pas à pas, prédisez l’évolution du taux lié et révélez la dérivation étape par étape.",
         "interactionHint": "Gardez fixe le taux de croissance de l’aire. Comparez la vitesse du bord pour deux tailles."
       }
+    },
+    "helpText": {
+      "relation": "Choisissez l’équation qui relie la variable d’entrée et la variable de sortie.",
+      "size": "Ajustez la mesure actuelle pour voir comment évolue le taux lié.",
+      "rate": "Réglez le taux de variation d’entrée en gardant la relation fixe.",
+      "playPause": "Lancer ou mettre en pause l’évolution temporelle continue du scénario.",
+      "step": "Avancer le temps d’un petit pas pour comparer les deux taux.",
+      "predict": "Prédisez si la grandeur du taux lié augmente, reste identique ou diminue quand la mesure augmente.",
+      "nextStep": "Révéler la ligne suivante de la dérivation des taux liés avec les valeurs actuelles.",
+      "hideSteps": "Masquer toutes les étapes de dérivation révélées.",
+      "handle": "Faites glisser ou utilisez les touches fléchées pour modifier la mesure directement dans le dessin."
+    },
+    "responses": {
+      "steppedPattern": "Avancé d’un pas : {{measurements}}, {{output}}.",
+      "stepsHidden": "Étapes de dérivation masquées.",
+      "relationChangedPattern": "Relation changée pour {{relation}}."
     }
   },
   "preferences": {

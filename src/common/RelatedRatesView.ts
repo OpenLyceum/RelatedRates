@@ -5,6 +5,7 @@ import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import { Circle, Line, Path, Rectangle } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
+import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../RelatedRatesColors.js";
 import {
@@ -234,6 +235,8 @@ export class RelatedRatesView extends LessonView {
       ),
     });
 
+    const helpText = manager.getA11yHelpTextStrings();
+    const responses = manager.getA11yResponseStrings();
     const sizeRangeProperty = new DerivedProperty(
       [model.rule],
       () => new Range(settings[model.kind].min, settings[model.kind].max),
@@ -245,13 +248,23 @@ export class RelatedRatesView extends LessonView {
       name: plain(symbols[relation].relation),
     }));
     const predictButtons = (["larger", "same", "smaller"] as const satisfies readonly Trend[]).map((guess) =>
-      button(strings[`${guess}StringProperty`], () => model.predict(guess)),
+      button(strings[`${guess}StringProperty`], () => model.predict(guess), helpText.predictStringProperty),
     );
+    const stepUtterance = new Utterance();
     const outputLine = text(output, 17, 290, true);
     outputLine.fill = Colors.secondaryColorProperty;
     const controls = column(
       ...(isRuleLab
-        ? [comboBox(model.rule, relationChoices, this.listParent, strings.relationStringProperty, 290)]
+        ? [
+            comboBox(
+              model.rule,
+              relationChoices,
+              this.listParent,
+              strings.relationStringProperty,
+              290,
+              helpText.relationStringProperty,
+            ),
+          ]
         : []),
       ...(isRuleLab ? [] : [richText(symbols[model.kind].relation, 18, 290, true)]),
       slider(
@@ -266,6 +279,7 @@ export class RelatedRatesView extends LessonView {
         undefined,
         0.05,
         sizeRangeProperty,
+        helpText.sizeStringProperty,
       ),
       slider(
         computed(
@@ -278,6 +292,8 @@ export class RelatedRatesView extends LessonView {
         2,
         undefined,
         0.05,
+        undefined,
+        helpText.rateStringProperty,
       ),
       text(input, 15),
       outputLine,
@@ -289,23 +305,74 @@ export class RelatedRatesView extends LessonView {
           () => {
             model.timer.isPlayingProperty.value = !model.timer.isPlayingProperty.value;
           },
+          helpText.playPauseStringProperty,
         ),
-        button(strings.stepStringProperty, () => {
-          model.timer.isPlayingProperty.value = false;
-          model.stepOnce(0.2);
-        }),
+        button(
+          strings.stepStringProperty,
+          () => {
+            model.timer.isPlayingProperty.value = false;
+            model.stepOnce(0.2);
+            stepUtterance.alert = StringUtils.fillIn(responses.steppedPatternStringProperty.value, {
+              measurements: measurements.value,
+              output: output.value,
+            });
+            this.addAccessibleContextResponse(stepUtterance);
+          },
+          helpText.stepStringProperty,
+        ),
       ),
       richText(prompt, 14, 290, true, true),
       row(...predictButtons),
       richText(feedback, 13, 290, false, true),
     );
-    const nextStep = button(strings.nextStepStringProperty, () => model.revealStep());
-    const hideSteps = button(strings.hideStepsStringProperty, () => {
-      model.revealed.value = 0;
-    });
+    const nextStep = button(strings.nextStepStringProperty, () => model.revealStep(), helpText.nextStepStringProperty);
+    const hideSteps = button(
+      strings.hideStepsStringProperty,
+      () => {
+        model.revealed.value = 0;
+      },
+      helpText.hideStepsStringProperty,
+    );
     model.revealed.link((count) => {
       nextStep.enabled = count < DERIVATION_STEPS;
       hideSteps.enabled = count > 0;
+    });
+    const predictionUtterance = new Utterance();
+    const derivationUtterance = new Utterance();
+    const relationUtterance = new Utterance();
+    const predictionListener = (guess: Trend | null): void => {
+      if (guess !== null && feedback.value.length > 0) {
+        predictionUtterance.alert = feedback.value;
+        this.addAccessibleContextResponse(predictionUtterance);
+      }
+    };
+    const revealedListener = (count: number): void => {
+      if (count > 0) {
+        const revealedLine = steps[count - 1]?.value;
+        if (revealedLine) {
+          derivationUtterance.alert = plain(revealedLine);
+          this.addAccessibleContextResponse(derivationUtterance);
+        }
+      } else {
+        derivationUtterance.alert = responses.stepsHiddenStringProperty;
+        this.addAccessibleContextResponse(derivationUtterance);
+      }
+    };
+    const relationListener = (rule: Rule): void => {
+      if (isRuleLab) {
+        relationUtterance.alert = StringUtils.fillIn(responses.relationChangedPatternStringProperty.value, {
+          relation: plain(symbols[rule].relation),
+        });
+        this.addAccessibleContextResponse(relationUtterance);
+      }
+    };
+    model.prediction.lazyLink(predictionListener);
+    model.revealed.lazyLink(revealedListener);
+    model.rule.lazyLink(relationListener);
+    this.disposeEmitter.addListener(() => {
+      model.prediction.unlink(predictionListener);
+      model.revealed.unlink(revealedListener);
+      model.rule.unlink(relationListener);
     });
     this.finish(
       controls,
@@ -335,6 +402,7 @@ export class RelatedRatesView extends LessonView {
       model.timer.isPlayingProperty.value = false;
     };
     const strings = StringManager.getInstance().getLessonStrings();
+    const handleHelpText = StringManager.getInstance().getA11yHelpTextStrings().handleStringProperty;
     const nudgeSize = (steps: number) => {
       pause();
       setSize(model.sizeProperty.value + steps * KEYBOARD_SIZE_STEP);
@@ -346,7 +414,12 @@ export class RelatedRatesView extends LessonView {
         start: pause,
         readout,
         drag: (x) => setSize(plot.modelX(x)),
-        keyboard: { name: strings.curveHandleStringProperty, direction: "leftRight", step: nudgeSize },
+        keyboard: {
+          name: strings.curveHandleStringProperty,
+          helpText: handleHelpText,
+          direction: "leftRight",
+          step: nudgeSize,
+        },
       });
       this.placeHandles = () => {
         const x = model.sizeProperty.value;
@@ -358,7 +431,12 @@ export class RelatedRatesView extends LessonView {
         start: pause,
         readout,
         drag: (_x, y) => setSize(((tank.tip - y) / (tank.tip - tank.top)) * tankHeight),
-        keyboard: { name: strings.waterHandleStringProperty, direction: "upDown", step: (_dx, dy) => nudgeSize(dy) },
+        keyboard: {
+          name: strings.waterHandleStringProperty,
+          helpText: handleHelpText,
+          direction: "upDown",
+          step: (_dx, dy) => nudgeSize(dy),
+        },
       });
       this.placeHandles = () => {
         const fraction = model.sizeProperty.value / tankHeight;
@@ -371,7 +449,12 @@ export class RelatedRatesView extends LessonView {
         start: pause,
         readout,
         drag: (x) => setSize((x - ladder.left) / ladder.scale),
-        keyboard: { name: strings.ladderFootStringProperty, direction: "leftRight", step: nudgeSize },
+        keyboard: {
+          name: strings.ladderFootStringProperty,
+          helpText: handleHelpText,
+          direction: "leftRight",
+          step: nudgeSize,
+        },
       });
       const sizeAtHeight = (height: number) => {
         const clamped = Math.max(0, Math.min(ladderLength, height));
@@ -386,6 +469,7 @@ export class RelatedRatesView extends LessonView {
         drag: (_x, y) => setSize(sizeAtHeight((ladder.floor - y) / ladder.scale)),
         keyboard: {
           name: strings.ladderTopStringProperty,
+          helpText: handleHelpText,
           direction: "upDown",
           step: (_dx, dy) => {
             pause();
@@ -406,7 +490,12 @@ export class RelatedRatesView extends LessonView {
         start: pause,
         readout,
         drag: (x, y) => setSize(Math.hypot(x - oil.x, y - oil.y) / oil.scale),
-        keyboard: { name: strings.oilEdgeStringProperty, direction: "leftRight", step: nudgeSize },
+        keyboard: {
+          name: strings.oilEdgeStringProperty,
+          helpText: handleHelpText,
+          direction: "leftRight",
+          step: nudgeSize,
+        },
       });
       this.placeHandles = () => edge.place(oil.x + model.sizeProperty.value * oil.scale, oil.y);
     }

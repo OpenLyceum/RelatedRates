@@ -93,11 +93,16 @@ export function richText(value: StringSource, size = 16, width = 298, bold = fal
 }
 
 /** @public */
-export function button(label: ReadOnlyProperty<string>, action: () => void): RectangularPushButton {
+export function button(
+  label: ReadOnlyProperty<string>,
+  action: () => void,
+  accessibleHelpText?: ReadOnlyProperty<string>,
+): RectangularPushButton {
   return new RectangularPushButton({
     ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
     content: new Text(label, { font: "bold 14px sans-serif", fill: LIGHT_SURFACE_TEXT_FILL, maxWidth: 270 }),
     accessibleName: label,
+    ...(accessibleHelpText ? { accessibleHelpText } : {}),
     listener: action,
     xMargin: 10,
     yMargin: 8,
@@ -127,6 +132,7 @@ export function comboBox<T>(
   listParent: Node,
   accessibleName: ReadOnlyProperty<string>,
   width = 270,
+  accessibleHelpText?: ReadOnlyProperty<string>,
 ): ComboBox<T> {
   return new ComboBox(
     property,
@@ -137,7 +143,14 @@ export function comboBox<T>(
       accessibleName: choice.name ?? choice.label,
     })),
     listParent,
-    { ...COMBO_BOX_OPTIONS, accessibleName, xMargin: 10, yMargin: 5, cornerRadius: 4 },
+    {
+      ...COMBO_BOX_OPTIONS,
+      accessibleName,
+      ...(accessibleHelpText ? { accessibleHelpText } : {}),
+      xMargin: 10,
+      yMargin: 5,
+      cornerRadius: 4,
+    },
   );
 }
 
@@ -238,10 +251,12 @@ export function slider(
   display = (x: number) => x,
   step?: number,
   enabledRangeProperty?: TReadOnlyProperty<Range>,
+  accessibleHelpText?: ReadOnlyProperty<string>,
 ): VBox {
   const caption = computed([label, value], () => `${label.value}  ${format(display(value.value), digits)}`);
   const control = new HSlider(value, new Range(min, max), {
     accessibleName: label,
+    ...(accessibleHelpText ? { accessibleHelpText } : {}),
     ...(enabledRangeProperty ? { enabledRangeProperty } : {}),
     pdomCreateAriaValueText: (current) => format(display(current ?? value.value), digits),
     trackSize: new Dimension2(245, 4),
@@ -525,6 +540,7 @@ type HandleOptions = {
   // `direction` limits which arrow keys respond.
   keyboard?: {
     name: TReadOnlyProperty<string>;
+    helpText?: TReadOnlyProperty<string>;
     direction?: "leftRight" | "upDown" | "both";
     step: (dx: number, dy: number) => void;
   };
@@ -602,6 +618,9 @@ class PlotHandle extends Node {
       this.tagName = "div";
       this.focusable = true;
       this.accessibleName = keyboard.name;
+      if (keyboard.helpText) {
+        this.accessibleHelpText = keyboard.helpText;
+      }
       this.accessibleRoleDescription = "movable";
       this.keyboardListener = new KeyboardDragListener({
         dragDelta: 1,

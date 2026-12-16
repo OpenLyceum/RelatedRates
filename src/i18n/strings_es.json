@@ -34,6 +34,22 @@
         "controlArea": "Ajusta la medida y la tasa de entrada, reproduce o avanza paso a paso, predice cómo cambia la tasa vinculada y revela la derivación paso a paso.",
         "interactionHint": "Mantén fija la tasa de crecimiento del área. Compara la velocidad del borde en dos tamaños."
       }
+    },
+    "helpText": {
+      "relation": "Elige qué ecuación vincula las variables de entrada y de salida.",
+      "size": "Ajusta la medida actual para observar cómo cambia la tasa vinculada.",
+      "rate": "Fija la tasa de cambio de entrada manteniendo la ecuación sin cambios.",
+      "playPause": "Inicia o pausa la evolución temporal continua del escenario.",
+      "step": "Avanza el tiempo un pequeño paso para comparar ambas tasas.",
+      "predict": "Predice si la magnitud de la tasa vinculada crece, permanece igual o disminuye al aumentar la medida.",
+      "nextStep": "Revela la siguiente línea de la derivación de razones relacionadas con los valores actuales.",
+      "hideSteps": "Oculta todos los pasos de derivación revelados.",
+      "handle": "Arrastra o usa las teclas de flecha para cambiar la medida directamente en la escena."
+    },
+    "responses": {
+      "steppedPattern": "Avanzado un paso: {{measurements}}, {{output}}.",
+      "stepsHidden": "Pasos de derivación ocultos.",
+      "relationChangedPattern": "Relación cambiada a {{relation}}."
     }
   },
   "preferences": {

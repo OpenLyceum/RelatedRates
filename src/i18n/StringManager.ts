@@ -114,6 +114,16 @@ export class StringManager {
     return stringProperties.a11y.oilSlick;
   }
 
+  /** Shared help text strings for controls across all screens. */
+  public getA11yHelpTextStrings() {
+    return stringProperties.a11y.helpText;
+  }
+
+  /** Shared context response strings across all screens. */
+  public getA11yResponseStrings() {
+    return stringProperties.a11y.responses;
+  }
+
   /**
    * Simulation-specific preference labels shown in Preferences → Simulation.
    */

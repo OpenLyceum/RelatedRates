@@ -34,6 +34,22 @@
         "controlArea": "Adjust the measurement and input rate, play or step, predict how the linked rate changes, and reveal the derivation step by step.",
         "interactionHint": "Keep the area-growth rate fixed. Compare how fast the edge moves at two sizes."
       }
+    },
+    "helpText": {
+      "relation": "Choose which equation links the input and output variables.",
+      "size": "Adjust the current measurement to see how the linked rate changes.",
+      "rate": "Set the input rate of change while keeping the equation fixed.",
+      "playPause": "Start or pause continuous time evolution of the scenario.",
+      "step": "Advance time by one short increment to compare both rates.",
+      "predict": "Predict whether the magnitude of the linked rate grows, stays the same, or shrinks as the measurement increases.",
+      "nextStep": "Reveal the next line of the related-rates derivation using the current numbers.",
+      "hideSteps": "Hide all revealed derivation steps.",
+      "handle": "Drag or use arrow keys to change the measurement directly in the scene."
+    },
+    "responses": {
+      "steppedPattern": "Stepped forward: {{measurements}}, {{output}}.",
+      "stepsHidden": "Derivation steps hidden.",
+      "relationChangedPattern": "Relation changed to {{relation}}."
     }
   },
   "preferences": {
