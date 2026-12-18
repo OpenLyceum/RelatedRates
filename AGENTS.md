@@ -23,6 +23,12 @@ Related Rates (`related-rates`) links the rates of two quantities tied by an equ
 | `tests/rates.test.ts` | Each relation's derivative against a numeric slope, trends, geometry and boundary timing, prediction state |
 | `tests/browser/keyboard-drag.spec.ts` | Keyboard picture handles; prediction and derivation in the screen description |
 
+## Predict, then reveal
+
+The |rate| graph and "Next step" open once the student predicts the trend (`model.explored`). They stay open while the student explores, until the relation changes. The verdict itself still clears on manual edits, as before.
+
+`src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) and `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) are shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has them.
+
 ## Compliance carve-outs
 
 None. This sim follows the template, the compliance audit and the skill probes without approved deviations.

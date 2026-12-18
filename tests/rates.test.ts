@@ -63,13 +63,17 @@ describe("related rates", () => {
 
   it("judges a prediction at the moment it is made and resets with the relation", () => {
     const model = new RelatedRatesModel("rule-lab");
-    model.predict("smaller");
-    expect(model.answer.value).toBe("larger");
+    model.revealStep();
+    expect(model.revealed.value).toBe(0);
+    model.prediction.commit("smaller");
+    expect(model.prediction.answeredAs).toBe("larger");
+    expect(model.explored.value).toBe(true);
     model.revealStep();
     model.revealStep();
     expect(model.revealed.value).toBe(2);
     model.rule.value = "implicit";
-    expect(model.prediction.value).toBeNull();
+    expect(model.prediction.choiceProperty.value).toBeNull();
+    expect(model.explored.value).toBe(false);
     expect(model.revealed.value).toBe(0);
     expect(model.sizeProperty.value).toBe(settings.implicit.start);
     model.dispose();
@@ -77,16 +81,18 @@ describe("related rates", () => {
 
   it("clears an old prediction on manual edits while preserving it as time advances", () => {
     const model = new RelatedRatesModel("conical-tank");
-    model.predict("smaller");
+    model.prediction.commit("smaller");
     model.stepOnce(0.2);
-    expect(model.answer.value).toBe("smaller");
+    expect(model.prediction.answeredAs).toBe("smaller");
     model.rateProperty.value = 0;
-    expect(model.answer.value).toBeNull();
-    expect(model.prediction.value).toBeNull();
-    model.predict("same");
-    expect(model.answer.value).toBe("same");
+    expect(model.prediction.answeredAs).toBeNull();
+    expect(model.prediction.choiceProperty.value).toBeNull();
+    // Exploring after a prediction keeps the graph and derivation open.
+    expect(model.explored.value).toBe(true);
+    model.prediction.commit("same");
+    expect(model.prediction.answeredAs).toBe("same");
     model.sizeProperty.value = 2.5;
-    expect(model.answer.value).toBeNull();
+    expect(model.prediction.answeredAs).toBeNull();
     model.dispose();
   });
 });

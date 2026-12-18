@@ -1,9 +1,9 @@
 import { DerivedProperty, Multilink } from "scenerystack/axon";
-import { Range, toFixedNumber } from "scenerystack/dot";
+import { Bounds2, Range, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
-import { Circle, Line, Path, Rectangle } from "scenerystack/scenery";
+import { Circle, Line, Node, Path, Rectangle } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
@@ -17,6 +17,7 @@ import {
   OIL_PICTURE as oil,
   TANK_PICTURE as tank,
 } from "../RelatedRatesConstants.js";
+import { GatedNode } from "./GatedNode.js";
 import {
   button,
   type Choice,
@@ -31,6 +32,7 @@ import {
   slider,
   text,
 } from "./LessonView.js";
+import type { PredictionVerdict } from "./model/Prediction.js";
 import {
   coneVolume,
   DERIVATION_STEPS,
@@ -157,8 +159,8 @@ export class RelatedRatesView extends LessonView {
       model.sizeProperty,
       model.rateProperty,
       model.rule,
-      model.prediction,
-      model.answer,
+      model.prediction.verdictProperty,
+      model.explored,
       model.revealed,
       model.timer.timeProperty,
     ] as const;
@@ -196,8 +198,8 @@ export class RelatedRatesView extends LessonView {
       }),
     );
     const feedback = computed([...dependencies, note], () => {
-      const guess = model.prediction.value;
-      const answer = model.answer.value;
+      const guess = model.prediction.choiceProperty.value;
+      const answer = model.prediction.answeredAs;
       if (guess === null || answer === null) {
         return "";
       }
@@ -248,7 +250,7 @@ export class RelatedRatesView extends LessonView {
       name: plain(symbols[relation].relation),
     }));
     const predictButtons = (["larger", "same", "smaller"] as const satisfies readonly Trend[]).map((guess) =>
-      button(strings[`${guess}StringProperty`], () => model.predict(guess), helpText.predictStringProperty),
+      button(strings[`${guess}StringProperty`], () => model.prediction.commit(guess), helpText.predictStringProperty),
     );
     const stepUtterance = new Utterance();
     const outputLine = text(output, 17, 290, true);
@@ -333,15 +335,16 @@ export class RelatedRatesView extends LessonView {
       },
       helpText.hideStepsStringProperty,
     );
-    model.revealed.link((count) => {
-      nextStep.enabled = count < DERIVATION_STEPS;
+    // The derivation explains the outcome, so it opens only after the student has predicted.
+    Multilink.multilink([model.revealed, model.explored], (count, explored) => {
+      nextStep.enabled = explored && count < DERIVATION_STEPS;
       hideSteps.enabled = count > 0;
     });
     const predictionUtterance = new Utterance();
     const derivationUtterance = new Utterance();
     const relationUtterance = new Utterance();
-    const predictionListener = (guess: Trend | null): void => {
-      if (guess !== null && feedback.value.length > 0) {
+    const predictionListener = (verdict: PredictionVerdict | null): void => {
+      if (verdict !== null && feedback.value.length > 0) {
         predictionUtterance.alert = feedback.value;
         this.addAccessibleContextResponse(predictionUtterance);
       }
@@ -366,11 +369,11 @@ export class RelatedRatesView extends LessonView {
         this.addAccessibleContextResponse(relationUtterance);
       }
     };
-    model.prediction.lazyLink(predictionListener);
+    model.prediction.verdictProperty.lazyLink(predictionListener);
     model.revealed.lazyLink(revealedListener);
     model.rule.lazyLink(relationListener);
     this.disposeEmitter.addListener(() => {
-      model.prediction.unlink(predictionListener);
+      model.prediction.verdictProperty.unlink(predictionListener);
       model.revealed.unlink(revealedListener);
       model.rule.unlink(relationListener);
     });
@@ -385,8 +388,24 @@ export class RelatedRatesView extends LessonView {
       () => model.reset(),
     );
     this.addHandles(model, () => measurements.value);
+    if (!isRuleLab) {
+      // The rate graph answers the prediction, so it waits behind the gate; it stays open while
+      // the student explores the same scene.
+      this.plot.insertChild(
+        this.plot.indexOfChild(this.plot.layers) + 1,
+        new GatedNode(
+          this.rateLayer,
+          model.explored,
+          strings.gateGraphStringProperty,
+          new Bounds2(mini.left - 50, mini.top - 24, mini.right + 10, mini.bottom + 24),
+        ),
+      );
+    }
     Multilink.multilink([localeProperty, model.rule, model.sizeProperty, model.rateProperty], () => this.draw(model));
   }
+
+  /** The |linked rate| graph beside the picture, redrawn with the scene and gated by the prediction. */
+  private readonly rateLayer = new Node();
 
   /** Repositions the handles for the current scene; set by `addHandles`. */
   private placeHandles: () => void = () => undefined;
@@ -575,7 +594,8 @@ export class RelatedRatesView extends LessonView {
 
   /** |linked rate| against the measurement at the current input rate, with the present state marked. */
   private drawRateGraph(model: RelatedRatesModel): void {
-    const layers = this.plot.layers;
+    const layers = this.rateLayer;
+    layers.removeAllChildren();
     const kind = model.kind;
     const { min, max } = settings[kind];
     const rate = model.rateProperty.value;

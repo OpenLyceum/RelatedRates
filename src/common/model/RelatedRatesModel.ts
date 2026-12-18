@@ -1,7 +1,8 @@
-import { NumberProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, NumberProperty, Property } from "scenerystack/axon";
 import type { TModel } from "scenerystack/joist";
 import { ladderLength, tankHeight } from "../../RelatedRatesConstants.js";
 import { TimeModel } from "../TimeModel.js";
+import { Prediction } from "./Prediction.js";
 
 export { ladderLength, tankHeight } from "../../RelatedRatesConstants.js";
 
@@ -124,10 +125,16 @@ export class RelatedRatesModel implements TModel {
   public readonly rule = new Property<Rule>("chain");
   public readonly sizeProperty: NumberProperty;
   public readonly rateProperty: NumberProperty;
-  /** The student's prediction of how |linked rate| changes as the measurement grows. */
-  public readonly prediction = new Property<Trend | null>(null);
-  /** The trend at the moment of the prediction, so the verdict does not drift during play. */
-  public readonly answer = new Property<Trend | null>(null);
+  /**
+   * The student's prediction of how |linked rate| changes as the measurement grows, judged
+   * against the trend at that moment so the verdict does not drift during play.
+   */
+  public readonly prediction: Prediction<Trend>;
+  /**
+   * True once the student has predicted for this relation. The rate graph and the derivation
+   * open then, and stay open while they explore; a new relation closes them again.
+   */
+  public readonly explored = new BooleanProperty(false);
   /** How many lines of the derivation are showing. */
   public readonly revealed = new NumberProperty(0);
   private advancing = false;
@@ -136,6 +143,12 @@ export class RelatedRatesModel implements TModel {
     this.scene = scene;
     this.sizeProperty = new NumberProperty(settings[this.kind].start);
     this.rateProperty = new NumberProperty(settings[this.kind].rate);
+    this.prediction = new Prediction(() => trend(this.kind, this.sizeProperty.value, this.rateProperty.value));
+    this.prediction.revealedProperty.link((revealed) => {
+      if (revealed) {
+        this.explored.value = true;
+      }
+    });
     this.rateProperty.lazyLink(() => this.clearPrediction());
     this.sizeProperty.lazyLink(() => {
       if (!this.advancing) {
@@ -145,6 +158,7 @@ export class RelatedRatesModel implements TModel {
     this.rule.lazyLink(() => {
       this.timer.reset();
       this.clearPrediction();
+      this.explored.reset();
       this.revealed.reset();
       this.sizeProperty.value = settings[this.kind].start;
       this.rateProperty.value = settings[this.kind].rate;
@@ -159,18 +173,14 @@ export class RelatedRatesModel implements TModel {
     return linkedRate(this.kind, this.sizeProperty.value, this.rateProperty.value);
   }
 
-  /** Records a prediction and judges it against the trend here and now. */
-  public predict(guess: Trend): void {
-    this.answer.value = trend(this.kind, this.sizeProperty.value, this.rateProperty.value);
-    this.prediction.value = guess;
-  }
-
   private clearPrediction(): void {
     this.prediction.reset();
-    this.answer.reset();
   }
 
   public revealStep(): void {
+    if (!this.explored.value) {
+      return;
+    }
     this.revealed.value = Math.min(DERIVATION_STEPS, this.revealed.value + 1);
   }
 
@@ -200,6 +210,7 @@ export class RelatedRatesModel implements TModel {
     this.sizeProperty.reset();
     this.rateProperty.reset();
     this.clearPrediction();
+    this.explored.reset();
     this.revealed.reset();
   }
 
@@ -209,7 +220,7 @@ export class RelatedRatesModel implements TModel {
     this.sizeProperty.dispose();
     this.rateProperty.dispose();
     this.prediction.dispose();
-    this.answer.dispose();
+    this.explored.dispose();
     this.revealed.dispose();
   }
 }

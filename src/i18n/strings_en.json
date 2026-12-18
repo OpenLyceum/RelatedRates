@@ -85,6 +85,7 @@
     "sameTrend": "Here |{{output}}| does not change as {{size}} grows.",
     "smallerTrend": "Here |{{output}}| shrinks as {{size}} grows.",
     "nextStep": "Next step",
-    "hideSteps": "Hide steps"
+    "hideSteps": "Hide steps",
+    "gateGraph": "Predict first: the graph of the linked rate against the measurement appears once you answer."
   }
 }

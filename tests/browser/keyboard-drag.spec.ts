@@ -33,7 +33,7 @@ for (const { screen, controls } of [
 test("a prediction and the derivation are read in the screen description", async ({ page }) => {
   await page.goto("/?ea&screens=2");
   await page.getByRole("button", { name: "Smaller", exact: true }).press("Enter");
-  await expect(page.getByText(/Right\. Here \|dh\/dt\| shrinks as h grows\./)).toBeAttached();
+  await expect(page.getByText(/Right\. Here \|dh\/dt\| shrinks as h grows\./).first()).toBeAttached();
   const next = page.getByRole("button", { name: "Next step", exact: true });
   for (let i = 0; i < 4; i++) {
     await next.press("Enter");

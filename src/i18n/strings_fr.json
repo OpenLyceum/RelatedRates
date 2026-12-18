@@ -85,6 +85,7 @@
     "sameTrend": "Ici |{{output}}| ne change pas quand {{size}} augmente.",
     "smallerTrend": "Ici |{{output}}| diminue quand {{size}} augmente.",
     "nextStep": "Étape suivante",
-    "hideSteps": "Masquer les étapes"
+    "hideSteps": "Masquer les étapes",
+    "gateGraph": "Prédisez d’abord : le graphique du taux lié en fonction de la mesure apparaît après votre réponse."
   }
 }
