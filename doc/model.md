@@ -1,6 +1,7 @@
 # Model — Related Rates
 
-Educator-facing description of what this simulation models.
+Educator-facing description of what this simulation models. Architecture and design choices are in
+[implementation-notes.md](./implementation-notes.md).
 
 ## Overview
 
@@ -80,7 +81,12 @@ the domain) at the moment the student clicks a choice, so the verdict does not d
 the animation plays. Manually editing the measurement or input rate (or switching relations
 in Rule Lab) clears any stale prediction.
 
-## Simplifications
+**Predict, then reveal:** the side `|output rate|` graph and the **Next step** derivation
+remain hidden until the student makes this first trend prediction (`model.explored`). Once
+unlocked they stay visible while the student drags or plays, closing again only when the
+relation changes (or on Reset All).
+
+## Simplifications and assumptions
 
 - **No singular endpoints:** Domains exclude \(h = 0\), \(r = 0\), \(x = 0\) on \(xy = 12\),
   and \(x = 5\text{ m}\) on the ladder/circle (\(x \le 4.95\text{ m}\) on Sliding Ladder,
@@ -92,3 +98,8 @@ in Rule Lab) clears any stale prediction.
   and Rule Lab uses dimensionless quantities except for time \(t\) in seconds.
 - **Capped velocity arrows:** Arrows represent 1 s of velocity on Rule Lab and 3 s on the
   physical scenes, capped at a fixed maximum pixel length so steep rates remain readable.
+
+## References
+
+- No external dataset. Chain-rule and implicit-differentiation related-rates problems as in a
+  first calculus course, e.g. OpenStax *Calculus Volume 1*, section *Related Rates*.
