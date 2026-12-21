@@ -32,6 +32,21 @@ One shared model (`src/common/model/RelatedRatesModel.ts`) and view
   `advancing` flag inside `stepOnce()` keeps the verdict during playback while clearing it on
   manual slider/handle edits; meanwhile `model.explored` keeps `GatedNode` (the `|rate|` mini-graph
   and **Next step** derivation) open until the relation changes or Reset All runs.
+- **`predictFirst` can open the gate up front.** `model.evidenceShownProperty` is `explored`, or-ed
+  with the inverse of the predict-first preference when the screen passes the preferences model in.
+  The graph gate, **Next step** and `revealStep()` all read it. Turning the preference back on
+  closes an unexplored gate live and hides the derivation lines, whose last line answers the
+  prediction.
+
+## Query parameters and preferences
+
+Declared in `src/preferences/relatedRatesQueryParameters.ts`; the live copy is a Property on
+`RelatedRatesPreferencesModel`, with its control in Preferences → Simulation. `main.ts` passes the
+one preferences model to all four screens, which hand it to their models.
+
+| Parameter | Type | Default | Effect |
+|---|---|---|---|
+| `predictFirst` | boolean | `true` | The `\|rate\|` graph and **Next step** wait for a trend prediction. `?predictFirst=false` opens them from the start for a lecture demo or a worked-example review; the prediction buttons still give feedback. Live. |
 - **`LessonView.ts`, `Prediction.ts` and `GatedNode.ts` are shared across the math sims.** Keep
   copies identical apart from the sim-prefix Color/String imports and propagate fixes across all
   sims that carry them.
@@ -50,10 +65,12 @@ One shared model (`src/common/model/RelatedRatesModel.ts`) and view
 
 - `tests/rates.test.ts` — checks every relation's analytical `linkedRate` against finite
   differences, `trend()` classifications, exact `advance()` conservation and boundary arrival
-  times, and `explored` / prediction clearing vs playback persistence.
+  times, `explored` / prediction clearing vs playback persistence, and the gate with `predictFirst`
+  off and switched back on.
 - `tests/prediction.test.ts` — shared `Prediction` commit, snapshot grading, re-arming and listener
   disposal.
 - `tests/TimeModel.test.ts` and `tests/memory-leak.test.ts` — clock unit tests and WeakRef/GC
-  disposal across `RelatedRatesModel`, `TimeModel` and all four screen models.
+  disposal across `RelatedRatesModel`, `TimeModel` and all four screen models, plus no listener
+  growth on the long-lived `predictFirstProperty`.
 - `tests/browser/keyboard-drag.spec.ts` (`npm run test:browser`) — Playwright checks on keyboard
   picture handles and live screen-summary announcements for predictions and derivations.

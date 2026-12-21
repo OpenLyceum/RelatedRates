@@ -9,6 +9,7 @@ import {
   settings,
   trend,
 } from "../src/common/model/RelatedRatesModel.js";
+import { RelatedRatesPreferencesModel } from "../src/preferences/RelatedRatesPreferencesModel.js";
 
 describe("related rates", () => {
   it("differentiates both Rule Lab equations with the expected sign", () => {
@@ -94,5 +95,25 @@ describe("related rates", () => {
     model.sizeProperty.value = 2.5;
     expect(model.prediction.answeredAs).toBeNull();
     model.dispose();
+  });
+  it("opens the graph and derivation without a prediction when predictFirst is off, and closes them live", () => {
+    const preferences = new RelatedRatesPreferencesModel();
+    preferences.predictFirstProperty.value = false;
+    const model = new RelatedRatesModel("sliding-ladder", preferences);
+    expect(model.explored.value).toBe(false);
+    expect(model.evidenceShownProperty.value).toBe(true);
+    model.revealStep();
+    model.revealStep();
+    expect(model.revealed.value).toBe(2);
+    preferences.predictFirstProperty.value = true;
+    expect(model.evidenceShownProperty.value).toBe(false);
+    expect(model.revealed.value).toBe(0);
+    model.revealStep();
+    expect(model.revealed.value).toBe(0);
+    model.prediction.commit("larger");
+    expect(model.evidenceShownProperty.value).toBe(true);
+    model.dispose();
+    preferences.reset();
+    expect(preferences.predictFirstProperty.value).toBe(true);
   });
 });

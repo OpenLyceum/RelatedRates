@@ -14,17 +14,21 @@ import { StringProperty } from "scenerystack/axon";
 import { Tandem } from "scenerystack/tandem";
 import { ConicalTankScreen } from "../../src/conical-tank/ConicalTankScreen.js";
 import { OilSlickScreen } from "../../src/oil-slick/OilSlickScreen.js";
+import { RelatedRatesPreferencesModel } from "../../src/preferences/RelatedRatesPreferencesModel.js";
 import RelatedRatesColors from "../../src/RelatedRatesColors.js";
 import { RuleLabScreen } from "../../src/rule-lab/RuleLabScreen.js";
 import { SlidingLadderScreen } from "../../src/sliding-ladder/SlidingLadderScreen.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
 describeHeadlessSoak({
-  screens: () => [
-    new RuleLabScreen({ name: new StringProperty("Rule Lab"), tandem: Tandem.OPT_OUT }),
-    new ConicalTankScreen({ name: new StringProperty("Conical Tank"), tandem: Tandem.OPT_OUT }),
-    new SlidingLadderScreen({ name: new StringProperty("Sliding Ladder"), tandem: Tandem.OPT_OUT }),
-    new OilSlickScreen({ name: new StringProperty("Oil Slick"), tandem: Tandem.OPT_OUT }),
-  ],
+  screens: () => {
+    const preferences = new RelatedRatesPreferencesModel();
+    return [
+      new RuleLabScreen(preferences, { name: new StringProperty("Rule Lab"), tandem: Tandem.OPT_OUT }),
+      new ConicalTankScreen(preferences, { name: new StringProperty("Conical Tank"), tandem: Tandem.OPT_OUT }),
+      new SlidingLadderScreen(preferences, { name: new StringProperty("Sliding Ladder"), tandem: Tandem.OPT_OUT }),
+      new OilSlickScreen(preferences, { name: new StringProperty("Oil Slick"), tandem: Tandem.OPT_OUT }),
+    ];
+  },
   tracked: () => ({ RelatedRatesColors }),
 });

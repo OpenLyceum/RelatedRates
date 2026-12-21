@@ -1,5 +1,6 @@
-import { BooleanProperty, NumberProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, NumberProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
 import type { TModel } from "scenerystack/joist";
+import type { RelatedRatesPreferencesModel } from "../../preferences/RelatedRatesPreferencesModel.js";
 import { ladderLength, tankHeight } from "../../RelatedRatesConstants.js";
 import { TimeModel } from "../TimeModel.js";
 import { Prediction } from "./Prediction.js";
@@ -135,12 +136,31 @@ export class RelatedRatesModel implements TModel {
    * open then, and stay open while they explore; a new relation closes them again.
    */
   public readonly explored = new BooleanProperty(false);
+  /**
+   * True when the rate graph and the derivation are open: once the student has predicted, or
+   * always when the predict-first preference is off.
+   */
+  public readonly evidenceShownProperty: TReadOnlyProperty<boolean>;
+  private readonly ownsEvidenceShown: boolean;
   /** How many lines of the derivation are showing. */
   public readonly revealed = new NumberProperty(0);
   private advancing = false;
 
-  public constructor(scene: Scene) {
+  public constructor(scene: Scene, preferences?: RelatedRatesPreferencesModel) {
     this.scene = scene;
+    this.ownsEvidenceShown = preferences !== undefined;
+    this.evidenceShownProperty = preferences
+      ? new DerivedProperty(
+          [this.explored, preferences.predictFirstProperty],
+          (explored, predictFirst) => explored || !predictFirst,
+        )
+      : this.explored;
+    // The derivation's last line answers the prediction, so closing the gate hides it.
+    this.evidenceShownProperty.lazyLink((shown) => {
+      if (!shown) {
+        this.revealed.reset();
+      }
+    });
     this.sizeProperty = new NumberProperty(settings[this.kind].start);
     this.rateProperty = new NumberProperty(settings[this.kind].rate);
     this.prediction = new Prediction(() => trend(this.kind, this.sizeProperty.value, this.rateProperty.value));
@@ -178,7 +198,7 @@ export class RelatedRatesModel implements TModel {
   }
 
   public revealStep(): void {
-    if (!this.explored.value) {
+    if (!this.evidenceShownProperty.value) {
       return;
     }
     this.revealed.value = Math.min(DERIVATION_STEPS, this.revealed.value + 1);
@@ -215,6 +235,9 @@ export class RelatedRatesModel implements TModel {
   }
 
   public dispose(): void {
+    if (this.ownsEvidenceShown) {
+      this.evidenceShownProperty.dispose();
+    }
     this.timer.dispose();
     this.rule.dispose();
     this.sizeProperty.dispose();

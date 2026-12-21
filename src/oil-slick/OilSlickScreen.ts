@@ -14,6 +14,7 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createOilSlickIcon } from "../common/RelatedRatesScreenIcons.js";
+import type { RelatedRatesPreferencesModel } from "../preferences/RelatedRatesPreferencesModel.js";
 import RelatedRatesColors from "../RelatedRatesColors.js";
 import { OilSlickModel } from "./model/OilSlickModel.js";
 import { OilSlickKeyboardHelpContent } from "./view/OilSlickKeyboardHelpContent.js";
@@ -23,10 +24,10 @@ import { OilSlickScreenView } from "./view/OilSlickScreenView.js";
 type OilSlickScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class OilSlickScreen extends Screen<OilSlickModel, OilSlickScreenView> {
-  public constructor(options: OilSlickScreenOptions) {
+  public constructor(preferences: RelatedRatesPreferencesModel, options: OilSlickScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new OilSlickModel(),
+      () => new OilSlickModel(preferences),
       // View factory — receives the model instance
       (model) => new OilSlickScreenView(model),
       optionize<OilSlickScreenOptions, EmptySelfOptions, ScreenOptions>()(

@@ -19,6 +19,7 @@ Related Rates (`related-rates`) links the rates of two quantities tied by an equ
 |---|---|
 | `src/common/model/RelatedRatesModel.ts` | `settings`, `dependent`, `linkedRate`, `trend`, `advance` (geometry-preserving time step), prediction and derivation state |
 | `src/common/RelatedRatesView.ts` | Symbols and `derivation()` per relation, pictures, arrows, rate graph, handles |
+| `src/preferences/relatedRatesQueryParameters.ts` | Sim query parameters (`predictFirst`), the initial values of the Preferences → Simulation Properties |
 | `src/common/LessonView.ts` | Canonical Calculus I scaffold, kept identical with Limit Explorer, Mean Value Theorem and Riemann Sum Builder apart from the sim prefix |
 | `tests/rates.test.ts` | Each relation's derivative against a numeric slope, trends, geometry and boundary timing, prediction state |
 | `tests/browser/keyboard-drag.spec.ts` | Keyboard picture handles; prediction and derivation in the screen description |
@@ -26,6 +27,8 @@ Related Rates (`related-rates`) links the rates of two quantities tied by an equ
 ## Predict, then reveal
 
 The |rate| graph and "Next step" open once the student predicts the trend (`model.explored`). They stay open while the student explores, until the relation changes. The verdict itself still clears on manual edits, as before.
+
+The `predictFirst` query parameter (default `true`) seeds `RelatedRatesPreferencesModel.predictFirstProperty`, a Preferences → Simulation checkbox. The view and `revealStep()` gate on `model.evidenceShownProperty` (`explored`, or always open when the preference is off), not on `explored` directly. Every screen takes the preferences model as its first argument and passes it to its model.
 
 `src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) and `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) are shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has them.
 

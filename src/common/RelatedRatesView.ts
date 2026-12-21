@@ -161,6 +161,7 @@ export class RelatedRatesView extends LessonView {
       model.rule,
       model.prediction.verdictProperty,
       model.explored,
+      model.evidenceShownProperty,
       model.revealed,
       model.timer.timeProperty,
     ] as const;
@@ -336,8 +337,8 @@ export class RelatedRatesView extends LessonView {
       helpText.hideStepsStringProperty,
     );
     // The derivation explains the outcome, so it opens only after the student has predicted.
-    Multilink.multilink([model.revealed, model.explored], (count, explored) => {
-      nextStep.enabled = explored && count < DERIVATION_STEPS;
+    Multilink.multilink([model.revealed, model.evidenceShownProperty], (count, shown) => {
+      nextStep.enabled = shown && count < DERIVATION_STEPS;
       hideSteps.enabled = count > 0;
     });
     const predictionUtterance = new Utterance();
@@ -395,7 +396,7 @@ export class RelatedRatesView extends LessonView {
         this.plot.indexOfChild(this.plot.layers) + 1,
         new GatedNode(
           this.rateLayer,
-          model.explored,
+          model.evidenceShownProperty,
           strings.gateGraphStringProperty,
           new Bounds2(mini.left - 50, mini.top - 24, mini.right + 10, mini.bottom + 24),
         ),

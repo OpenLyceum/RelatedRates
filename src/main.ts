@@ -37,22 +37,22 @@ onReadyToLaunch(() => {
   const simPreferences = new RelatedRatesPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new RuleLabScreen({
+    new RuleLabScreen(simPreferences, {
       name: stringManager.getScreenNames().ruleLabStringProperty,
       tandem: Tandem.ROOT.createTandem("ruleLabScreen"),
       backgroundColorProperty: RelatedRatesColors.backgroundColorProperty,
     }),
-    new ConicalTankScreen({
+    new ConicalTankScreen(simPreferences, {
       name: stringManager.getScreenNames().conicalTankStringProperty,
       tandem: Tandem.ROOT.createTandem("conicalTankScreen"),
       backgroundColorProperty: RelatedRatesColors.backgroundColorProperty,
     }),
-    new SlidingLadderScreen({
+    new SlidingLadderScreen(simPreferences, {
       name: stringManager.getScreenNames().slidingLadderStringProperty,
       tandem: Tandem.ROOT.createTandem("slidingLadderScreen"),
       backgroundColorProperty: RelatedRatesColors.backgroundColorProperty,
     }),
-    new OilSlickScreen({
+    new OilSlickScreen(simPreferences, {
       name: stringManager.getScreenNames().oilSlickStringProperty,
       tandem: Tandem.ROOT.createTandem("oilSlickScreen"),
       backgroundColorProperty: RelatedRatesColors.backgroundColorProperty,

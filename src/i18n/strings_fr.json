@@ -86,6 +86,7 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "predictFirst": "Demander une prédiction avant de montrer la réponse"
   }
 }

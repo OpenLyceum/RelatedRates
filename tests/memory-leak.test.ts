@@ -19,6 +19,7 @@ import { RelatedRatesModel } from "../src/common/model/RelatedRatesModel.js";
 import { TimeModel } from "../src/common/TimeModel.js";
 import { ConicalTankModel } from "../src/conical-tank/model/ConicalTankModel.js";
 import { OilSlickModel } from "../src/oil-slick/model/OilSlickModel.js";
+import { RelatedRatesPreferencesModel } from "../src/preferences/RelatedRatesPreferencesModel.js";
 import RelatedRatesColors from "../src/RelatedRatesColors.js";
 import { RuleLabModel } from "../src/rule-lab/model/RuleLabModel.js";
 import { SlidingLadderModel } from "../src/sliding-ladder/model/SlidingLadderModel.js";
@@ -29,6 +30,8 @@ const predictionRearmProperty = new BooleanProperty(false);
 const gatedRevealedProperty = new BooleanProperty(false);
 const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
 const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
+/** Outlives every screen model, as the sim's single preferences model does. */
+const preferences = new RelatedRatesPreferencesModel();
 
 describeDisposalLeaks([
   { name: "RelatedRatesModel", create: () => new RelatedRatesModel("rule-lab") },
@@ -37,6 +40,11 @@ describeDisposalLeaks([
   { name: "ConicalTankModel", create: () => new ConicalTankModel() },
   { name: "SlidingLadderModel", create: () => new SlidingLadderModel() },
   { name: "OilSlickModel", create: () => new OilSlickModel() },
+  {
+    name: "ConicalTankModel with preferences",
+    create: () => new ConicalTankModel(preferences),
+    keepAlive: () => [preferences],
+  },
   // PlotHandle is file-private in LessonView: Plot.handle() builds it (with the keyboard
   // drag path) and dispose() detaches it from the plot.
   {
@@ -102,5 +110,13 @@ describe("composed TimeModel disposal", () => {
       model.dispose();
       expect(spy).toHaveBeenCalledOnce();
     }
+  });
+});
+
+describe("Preferences listener cleanup", () => {
+  it("unlinks the gate from the long-lived predictFirst preference", async () => {
+    await expectNoListenerGrowth([preferences.predictFirstProperty], () => {
+      new RuleLabModel(preferences).dispose();
+    });
   });
 });

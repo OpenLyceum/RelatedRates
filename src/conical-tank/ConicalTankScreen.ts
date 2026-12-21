@@ -14,6 +14,7 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createConicalTankIcon } from "../common/RelatedRatesScreenIcons.js";
+import type { RelatedRatesPreferencesModel } from "../preferences/RelatedRatesPreferencesModel.js";
 import RelatedRatesColors from "../RelatedRatesColors.js";
 import { ConicalTankModel } from "./model/ConicalTankModel.js";
 import { ConicalTankKeyboardHelpContent } from "./view/ConicalTankKeyboardHelpContent.js";
@@ -23,10 +24,10 @@ import { ConicalTankScreenView } from "./view/ConicalTankScreenView.js";
 type ConicalTankScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class ConicalTankScreen extends Screen<ConicalTankModel, ConicalTankScreenView> {
-  public constructor(options: ConicalTankScreenOptions) {
+  public constructor(preferences: RelatedRatesPreferencesModel, options: ConicalTankScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new ConicalTankModel(),
+      () => new ConicalTankModel(preferences),
       // View factory — receives the model instance
       (model) => new ConicalTankScreenView(model),
       optionize<ConicalTankScreenOptions, EmptySelfOptions, ScreenOptions>()(
