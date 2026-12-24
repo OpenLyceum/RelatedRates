@@ -17,7 +17,7 @@ One shared model (`src/common/model/RelatedRatesModel.ts`) and view
 | `src/common/model/Prediction.ts` | Shared commitment/verdict helper judged at commit time and re-armed on listed Properties |
 | `src/common/RelatedRatesView.ts` | 4-step `derivation()` strings, scene drawings (`drawRule`, `drawTank`, `drawLadder`, `drawOil`), mini `|rate|` graph (`drawRateGraph`), velocity arrows and `PlotHandle` wiring |
 | `src/common/LessonView.ts`, `GatedNode.ts` | Shared Calculus I lesson scaffold and evidence gate (kept aligned with Limit Explorer, Mean Value Theorem, Riemann Sum Builder and Slope Fields) |
-| `src/RelatedRatesConstants.ts` | Scene geometry (`TANK_PICTURE`, `LADDER_PICTURE`, `OIL_PICTURE`, `MINI_GRAPH`), `ARROW_SECONDS`, `MAX_ARROW`, `KEYBOARD_SIZE_STEP = 0.04` and physical dimensions (`ladderLength = 5`, `tankHeight = 6`) |
+| `src/RelatedRatesConstants.ts` | Scene geometry (`TANK_PICTURE`, `LADDER_PICTURE`, `OIL_PICTURE`, `MINI_GRAPH`), `ARROW_SECONDS`, `MAX_ARROW`, `MIN_ARROW`, `ARROW_INSET`, `DERIVATION_SPACING`, `KEYBOARD_SIZE_STEP = 0.04` and physical dimensions (`ladderLength = 5`, `tankHeight = 6`) |
 
 ## Key design decisions
 
@@ -60,6 +60,8 @@ one preferences model to all four screens, which hand it to their models.
   foot and top on Sliding Ladder; rim on Oil Slick) pause playback on drag start and support arrow/
   WASD keys (`KEYBOARD_SIZE_STEP = 0.04`, `shiftDragDelta: 0.25`), documented by
   `HandleKeyboardHelpSection` on each screen's `*KeyboardHelpContent`.
+  The value label shows on keyboard focus too, and the new measurement and linked rate are
+  announced once the keys settle.
 
 ## Testing
 
@@ -67,6 +69,7 @@ one preferences model to all four screens, which hand it to their models.
   differences, `trend()` classifications, exact `advance()` conservation and boundary arrival
   times, `explored` / prediction clearing vs playback persistence, and the gate with `predictFirst`
   off and switched back on.
+- `tests/display.test.ts` — zero never formatted as "-0", and the common velocity-arrow factor.
 - `tests/prediction.test.ts` — shared `Prediction` commit, snapshot grading, re-arming and listener
   disposal.
 - `tests/TimeModel.test.ts` and `tests/memory-leak.test.ts` — clock unit tests and WeakRef/GC

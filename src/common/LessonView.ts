@@ -44,6 +44,7 @@ import {
   RectangularRadioButton,
   RectangularRadioButtonGroup,
 } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import Colors from "../RelatedRatesColors.js";
 import { LAYOUT as layout, SCREEN_VIEW_MARGIN } from "../RelatedRatesConstants.js";
 import {
@@ -66,7 +67,11 @@ export function computed(properties: readonly TReadOnlyProperty<unknown>[], calc
 
 /** @public */
 export function format(value: number, digits = 2): string {
-  return new Intl.NumberFormat(localeProperty.value, { maximumFractionDigits: digits }).format(value);
+  // "negative" drops the sign of −0 and of a value that rounds to 0.
+  return new Intl.NumberFormat(localeProperty.value, {
+    maximumFractionDigits: digits,
+    signDisplay: "negative",
+  }).format(value);
 }
 
 /** @public */
@@ -92,21 +97,38 @@ export function richText(value: StringSource, size = 16, width = 298, bold = fal
   });
 }
 
-/** @public */
+/**
+ * A push button. Given `selectedProperty`, it also shows (and exposes as pressed) that its choice
+ * is the current one.
+ *
+ * @public
+ */
 export function button(
   label: ReadOnlyProperty<string>,
   action: () => void,
   accessibleHelpText?: ReadOnlyProperty<string>,
+  selectedProperty?: TReadOnlyProperty<boolean>,
 ): RectangularPushButton {
-  return new RectangularPushButton({
+  const pushButton = new RectangularPushButton({
     ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
     content: new Text(label, { font: "bold 14px sans-serif", fill: LIGHT_SURFACE_TEXT_FILL, maxWidth: 270 }),
     accessibleName: label,
     ...(accessibleHelpText ? { accessibleHelpText } : {}),
+    ...(selectedProperty && {
+      buttonAppearanceStrategyOptions: {
+        stroke: new DerivedProperty(
+          [selectedProperty, Colors.accentColorProperty, Colors.panelBorderColorProperty],
+          (selected, accent, border) => (selected ? accent : border),
+        ),
+        lineWidth: 3,
+      },
+    }),
     listener: action,
     xMargin: 10,
     yMargin: 8,
   });
+  selectedProperty?.link((selected) => pushButton.setPDOMAttribute("aria-pressed", selected));
+  return pushButton;
 }
 
 /**
@@ -543,10 +565,18 @@ type HandleOptions = {
     helpText?: TReadOnlyProperty<string>;
     direction?: "leftRight" | "upDown" | "both";
     step: (dx: number, dy: number) => void;
+    // Spoken once the keys settle, so holding one down does not flood a screen reader.
+    response?: () => string;
   };
-  // Value label shown above the handle while it is hovered or dragged, read on each place().
+  // Value label shown above the handle while it is hovered, dragged or focused, read on each place().
   readout?: () => string;
 };
+
+/**
+ * How long (ms) a keyboard-moved handle must rest before its new value is announced. Longer than
+ * the 400 ms repeat of a held key, so a hold is announced when it ends.
+ */
+const HANDLE_RESPONSE_DELAY = 500;
 
 /**
  * Grab handle. By default it is pointer-only, because the quantity it moves also has an
@@ -607,11 +637,14 @@ class PlotHandle extends Node {
       },
       end: () => options.end?.(),
     });
-    this.listener.isHighlightedProperty.link((highlighted) => {
-      halo.opacity = highlighted ? 0.45 : 0.25;
-      this.labelBox.visible = highlighted && this.readout !== null;
+    let focused = false;
+    const showActive = () => {
+      const active = focused || this.listener.isHighlightedProperty.value;
+      halo.opacity = active ? 0.45 : 0.25;
+      this.labelBox.visible = active && this.readout !== null;
       this.updateLabel();
-    });
+    };
+    this.listener.isHighlightedProperty.link(showActive);
     this.addInputListener(this.listener);
     const keyboard = options.keyboard;
     if (keyboard) {
@@ -622,11 +655,29 @@ class PlotHandle extends Node {
         this.accessibleHelpText = keyboard.helpText;
       }
       this.accessibleRoleDescription = "movable";
+      // The readout follows keyboard focus as well as the pointer.
+      this.addInputListener({
+        focus: () => {
+          focused = true;
+          showActive();
+        },
+        blur: () => {
+          focused = false;
+          showActive();
+        },
+      });
+      const utterance = new Utterance({ alertStableDelay: HANDLE_RESPONSE_DELAY });
       this.keyboardListener = new KeyboardDragListener({
         dragDelta: 1,
         shiftDragDelta: 0.25,
         keyboardDragDirection: keyboard.direction ?? "both",
-        drag: (_event, listener) => keyboard.step(listener.modelDelta.x, -listener.modelDelta.y),
+        drag: (_event, listener) => {
+          keyboard.step(listener.modelDelta.x, -listener.modelDelta.y);
+          if (keyboard.response) {
+            utterance.alert = keyboard.response();
+            this.addAccessibleContextResponse(utterance);
+          }
+        },
       });
       this.addInputListener(this.keyboardListener);
     }

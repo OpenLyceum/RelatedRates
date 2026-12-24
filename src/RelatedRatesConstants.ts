@@ -66,6 +66,15 @@ export const ARROW_SECONDS = 3;
 /** Cap on drawn velocity-arrow length (px). */
 export const MAX_ARROW = 150;
 
+/** Velocity arrows shorter than this are not drawn (px). */
+export const MIN_ARROW = 3;
+
+/** Gap kept between a velocity arrow and the edge of its picture (px). */
+export const ARROW_INSET = 6;
+
+/** Spacing of the derivation lines, tight enough that all of them clear the bottom margin (px). */
+export const DERIVATION_SPACING = 2;
+
 /** Keyboard step when nudging a size handle (model units). */
 export const KEYBOARD_SIZE_STEP = 0.04;
 
@@ -87,6 +96,9 @@ RelatedRatesNamespace.register("RelatedRatesConstants", {
   MINI_GRAPH,
   ARROW_SECONDS,
   MAX_ARROW,
+  MIN_ARROW,
+  ARROW_INSET,
+  DERIVATION_SPACING,
   KEYBOARD_SIZE_STEP,
   ladderLength,
   tankHeight,

@@ -37,7 +37,8 @@
     "smallerTrend": "Here |{{output}}| shrinks as {{size}} grows.",
     "nextStep": "Next step",
     "hideSteps": "Hide steps",
-    "gateGraph": "Predict first: the graph of the linked rate against the measurement appears once you answer."
+    "gateGraph": "Predict first: the graph of the linked rate against the measurement appears once you answer.",
+    "arrowsShortened": "Arrows shortened to fit, not to scale"
   },
   "a11y": {
     "ruleLab": {

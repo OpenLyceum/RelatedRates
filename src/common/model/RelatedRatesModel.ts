@@ -142,6 +142,11 @@ export class RelatedRatesModel implements TModel {
    */
   public readonly evidenceShownProperty: TReadOnlyProperty<boolean>;
   private readonly ownsEvidenceShown: boolean;
+  /**
+   * False when the measurement is already at the end of its range that the input rate drives it
+   * toward, so time cannot advance. A zero input rate lets time pass with nothing moving.
+   */
+  public readonly canAdvanceProperty: TReadOnlyProperty<boolean>;
   /** How many lines of the derivation are showing. */
   public readonly revealed = new NumberProperty(0);
   private advancing = false;
@@ -163,6 +168,13 @@ export class RelatedRatesModel implements TModel {
     });
     this.sizeProperty = new NumberProperty(settings[this.kind].start);
     this.rateProperty = new NumberProperty(settings[this.kind].rate);
+    this.canAdvanceProperty = new DerivedProperty(
+      [this.rule, this.sizeProperty, this.rateProperty],
+      (_rule, size, rate) => {
+        const { min, max } = settings[this.kind];
+        return !((rate > 0 && size >= max) || (rate < 0 && size <= min));
+      },
+    );
     this.prediction = new Prediction(() => trend(this.kind, this.sizeProperty.value, this.rateProperty.value));
     this.prediction.revealedProperty.link((revealed) => {
       if (revealed) {
@@ -238,6 +250,7 @@ export class RelatedRatesModel implements TModel {
     if (this.ownsEvidenceShown) {
       this.evidenceShownProperty.dispose();
     }
+    this.canAdvanceProperty.dispose();
     this.timer.dispose();
     this.rule.dispose();
     this.sizeProperty.dispose();

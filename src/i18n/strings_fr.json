@@ -37,7 +37,8 @@
     "smallerTrend": "Ici |{{output}}| diminue quand {{size}} augmente.",
     "nextStep": "Étape suivante",
     "hideSteps": "Masquer les étapes",
-    "gateGraph": "Prédisez d’abord : le graphique du taux lié en fonction de la mesure apparaît après votre réponse."
+    "gateGraph": "Prédisez d’abord : le graphique du taux lié en fonction de la mesure apparaît après votre réponse.",
+    "arrowsShortened": "Flèches raccourcies, pas à l’échelle"
   },
   "a11y": {
     "ruleLab": {

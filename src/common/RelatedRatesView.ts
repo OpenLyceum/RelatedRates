@@ -1,4 +1,4 @@
-import { DerivedProperty, Multilink } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, Multilink } from "scenerystack/axon";
 import { Bounds2, Range, toFixedNumber } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
@@ -9,14 +9,18 @@ import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../i18n/StringManager.js";
 import Colors from "../RelatedRatesColors.js";
 import {
+  ARROW_INSET,
   ARROW_SECONDS,
+  DERIVATION_SPACING,
   KEYBOARD_SIZE_STEP,
   LADDER_PICTURE as ladder,
   MAX_ARROW,
+  MIN_ARROW,
   MINI_GRAPH as mini,
   OIL_PICTURE as oil,
   TANK_PICTURE as tank,
 } from "../RelatedRatesConstants.js";
+import { type ArrowVector, arrowFactor } from "./arrowFactor.js";
 import { GatedNode } from "./GatedNode.js";
 import {
   button,
@@ -32,7 +36,6 @@ import {
   slider,
   text,
 } from "./LessonView.js";
-import type { PredictionVerdict } from "./model/Prediction.js";
 import {
   coneVolume,
   DERIVATION_STEPS,
@@ -103,7 +106,7 @@ function derivation(kind: Experiment, size: number, rate: number, unit: string):
       ];
     case "conical-tank":
       return [
-        "V = πr<sup>2</sup>h/3  and  r = h/2,  so  V = πh<sup>3</sup>/12",
+        "V = πr<sup>2</sup>h/3,  r = h/2  ⇒  V = πh<sup>3</sup>/12",
         "dV/dt = (πh<sup>2</sup>/4) · dh/dt",
         `dh/dt = 4 · dV/dt / (πh<sup>2</sup>) = 4 · (${n(rate)}) / (π · ${n(size)}<sup>2</sup>)`,
         result,
@@ -125,6 +128,13 @@ const pixelsPerMetre = {
   "sliding-ladder": ladder.scale,
   "oil-slick": oil.scale,
 };
+
+/** Left edge of the rate graph beside each picture, its axis labels included (plot px). */
+const GRAPH_LEFT = mini.left - 50;
+/** Arrows in a picture stop here, clear of the rate graph (plot px). */
+const PICTURE_RIGHT = GRAPH_LEFT - ARROW_INSET;
+
+type VelocityArrow = ArrowVector & { readonly fill: typeof Colors.secondaryColorProperty };
 
 export class RelatedRatesView extends LessonView {
   public constructor(model: RelatedRatesModel) {
@@ -159,7 +169,8 @@ export class RelatedRatesView extends LessonView {
       model.sizeProperty,
       model.rateProperty,
       model.rule,
-      model.prediction.verdictProperty,
+      model.prediction.choiceProperty,
+      model.prediction.answeredAsProperty,
       model.explored,
       model.evidenceShownProperty,
       model.revealed,
@@ -170,20 +181,23 @@ export class RelatedRatesView extends LessonView {
     const rateUnit = () =>
       model.kind === "conical-tank" ? " m³/s" : model.kind === "oil-slick" ? " m²/s" : physical() ? " m/s" : "";
     const outputUnit = () => settings[model.kind].units;
-    const measurements = computed([...dependencies], () => {
+    const lengths = computed([...dependencies], () => {
       const size = model.sizeProperty.value;
       const other = dependent(model.kind, size);
       const s = symbols[model.kind];
-      const time = `t = ${format(model.timer.timeProperty.value)} s`;
       switch (model.kind) {
         case "conical-tank":
-          return `h = ${format(size)} m   r = ${format(other)} m   V = ${format(coneVolume(size))} m³   ${time}`;
+          return `h = ${format(size)} m   r = ${format(other)} m   V = ${format(coneVolume(size))} m³`;
         case "oil-slick":
-          return `r = ${format(size)} m   A = ${format(other)} m²   ${time}`;
+          return `r = ${format(size)} m   A = ${format(other)} m²`;
         default:
-          return `${s.size} = ${format(size)}${sizeUnit()}   ${s.other} = ${format(other)}${sizeUnit()}   ${time}`;
+          return `${s.size} = ${format(size)}${sizeUnit()}   ${s.other} = ${format(other)}${sizeUnit()}`;
       }
     });
+    const measurements = computed(
+      [lengths, model.timer.timeProperty],
+      () => `${lengths.value}   t = ${format(model.timer.timeProperty.value)} s`,
+    );
     const input = computed(
       [...dependencies],
       () => `${symbols[model.kind].input} = ${format(model.rateProperty.value)}${rateUnit()}`,
@@ -251,9 +265,41 @@ export class RelatedRatesView extends LessonView {
       name: plain(symbols[relation].relation),
     }));
     const predictButtons = (["larger", "same", "smaller"] as const satisfies readonly Trend[]).map((guess) =>
-      button(strings[`${guess}StringProperty`], () => model.prediction.commit(guess), helpText.predictStringProperty),
+      button(
+        strings[`${guess}StringProperty`],
+        () => model.prediction.commit(guess),
+        helpText.predictStringProperty,
+        new DerivedProperty([model.prediction.choiceProperty], (choice) => choice === guess),
+      ),
     );
     const stepUtterance = new Utterance();
+    const playButton = button(
+      computed([model.timer.isPlayingProperty], () =>
+        model.timer.isPlayingProperty.value ? strings.pauseStringProperty.value : strings.playStringProperty.value,
+      ),
+      () => {
+        model.timer.isPlayingProperty.value = !model.timer.isPlayingProperty.value;
+      },
+      helpText.playPauseStringProperty,
+    );
+    const stepButton = button(
+      strings.stepStringProperty,
+      () => {
+        model.timer.isPlayingProperty.value = false;
+        model.stepOnce(0.2);
+        stepUtterance.alert = StringUtils.fillIn(responses.steppedPatternStringProperty.value, {
+          measurements: measurements.value,
+          output: output.value,
+        });
+        this.addAccessibleContextResponse(stepUtterance);
+      },
+      helpText.stepStringProperty,
+    );
+    // At the end of the range that the input rate points to, there is nothing left to play.
+    model.canAdvanceProperty.link((canAdvance) => {
+      playButton.enabled = canAdvance;
+      stepButton.enabled = canAdvance;
+    });
     const outputLine = text(output, 17, 290, true);
     outputLine.fill = Colors.secondaryColorProperty;
     const controls = column(
@@ -300,30 +346,7 @@ export class RelatedRatesView extends LessonView {
       ),
       text(input, 15),
       outputLine,
-      row(
-        button(
-          computed([model.timer.isPlayingProperty], () =>
-            model.timer.isPlayingProperty.value ? strings.pauseStringProperty.value : strings.playStringProperty.value,
-          ),
-          () => {
-            model.timer.isPlayingProperty.value = !model.timer.isPlayingProperty.value;
-          },
-          helpText.playPauseStringProperty,
-        ),
-        button(
-          strings.stepStringProperty,
-          () => {
-            model.timer.isPlayingProperty.value = false;
-            model.stepOnce(0.2);
-            stepUtterance.alert = StringUtils.fillIn(responses.steppedPatternStringProperty.value, {
-              measurements: measurements.value,
-              output: output.value,
-            });
-            this.addAccessibleContextResponse(stepUtterance);
-          },
-          helpText.stepStringProperty,
-        ),
-      ),
+      row(playButton, stepButton),
       richText(prompt, 14, 290, true, true),
       row(...predictButtons),
       richText(feedback, 13, 290, false, true),
@@ -344,11 +367,9 @@ export class RelatedRatesView extends LessonView {
     const predictionUtterance = new Utterance();
     const derivationUtterance = new Utterance();
     const relationUtterance = new Utterance();
-    const predictionListener = (verdict: PredictionVerdict | null): void => {
-      if (verdict !== null && feedback.value.length > 0) {
-        predictionUtterance.alert = feedback.value;
-        this.addAccessibleContextResponse(predictionUtterance);
-      }
+    const predictionListener = (): void => {
+      predictionUtterance.alert = feedback.value;
+      this.addAccessibleContextResponse(predictionUtterance);
     };
     const revealedListener = (count: number): void => {
       if (count > 0) {
@@ -370,25 +391,34 @@ export class RelatedRatesView extends LessonView {
         this.addAccessibleContextResponse(relationUtterance);
       }
     };
-    model.prediction.verdictProperty.lazyLink(predictionListener);
+    model.prediction.committedEmitter.addListener(predictionListener);
     model.revealed.lazyLink(revealedListener);
     model.rule.lazyLink(relationListener);
     this.disposeEmitter.addListener(() => {
-      model.prediction.verdictProperty.unlink(predictionListener);
+      model.prediction.committedEmitter.removeListener(predictionListener);
       model.revealed.unlink(revealedListener);
       model.rule.unlink(relationListener);
     });
-    this.finish(
-      controls,
-      column(
-        row(text(measurements, 16, 340, true), nextStep, hideSteps),
-        ...steps.map((step, i) =>
-          richText(step, i === DERIVATION_STEPS - 1 ? 16 : 15, this.notesWidth, i === DERIVATION_STEPS - 1),
-        ),
+    const notes = column(
+      row(text(measurements, 16, 340, true), nextStep, hideSteps),
+      ...steps.map((step, i) =>
+        richText(step, i === DERIVATION_STEPS - 1 ? 16 : 15, this.notesWidth, i === DERIVATION_STEPS - 1),
       ),
-      () => model.reset(),
     );
-    this.addHandles(model, () => measurements.value);
+    notes.spacing = DERIVATION_SPACING;
+    this.finish(controls, notes, () => model.reset());
+    const shortenedNote = text(strings.arrowsShortenedStringProperty, 11, this.plot.widthInPixels);
+    shortenedNote.localBoundsProperty.link(() => {
+      shortenedNote.right = this.plot.right;
+      shortenedNote.bottom = this.plot.top - 1;
+    });
+    this.arrowsShortenedProperty.linkAttribute(shortenedNote, "visible");
+    this.addChild(shortenedNote);
+    this.addHandles(
+      model,
+      () => measurements.value,
+      () => `${lengths.value.replace(/ {3}/g, ", ")}, ${output.value}`,
+    );
     if (!isRuleLab) {
       // The rate graph answers the prediction, so it waits behind the gate; it stays open while
       // the student explores the same scene.
@@ -398,7 +428,7 @@ export class RelatedRatesView extends LessonView {
           this.rateLayer,
           model.evidenceShownProperty,
           strings.gateGraphStringProperty,
-          new Bounds2(mini.left - 50, mini.top - 24, mini.right + 10, mini.bottom + 24),
+          new Bounds2(GRAPH_LEFT, mini.top - 24, mini.right + 10, mini.bottom + 24),
         ),
       );
     }
@@ -408,11 +438,17 @@ export class RelatedRatesView extends LessonView {
   /** The |linked rate| graph beside the picture, redrawn with the scene and gated by the prediction. */
   private readonly rateLayer = new Node();
 
+  /** True while the velocity arrows are drawn shorter than their own scale, to fit the picture. */
+  private readonly arrowsShortenedProperty = new BooleanProperty(false);
+
   /** Repositions the handles for the current scene; set by `addHandles`. */
   private placeHandles: () => void = () => undefined;
 
-  /** Play-area handles drive the same size as the slider. Moving a handle pauses playback. */
-  private addHandles(model: RelatedRatesModel, readout: () => string): void {
+  /**
+   * Play-area handles drive the same size as the slider. Moving a handle pauses playback.
+   * `readout` labels the active handle; `response` is spoken after a keyboard move.
+   */
+  private addHandles(model: RelatedRatesModel, readout: () => string, response: () => string): void {
     const plot = this.plot;
     const setSize = (value: number, digits = 2) => {
       const { min, max } = settings[model.kind];
@@ -437,6 +473,7 @@ export class RelatedRatesView extends LessonView {
         keyboard: {
           name: strings.curveHandleStringProperty,
           helpText: handleHelpText,
+          response,
           direction: "leftRight",
           step: nudgeSize,
         },
@@ -454,6 +491,7 @@ export class RelatedRatesView extends LessonView {
         keyboard: {
           name: strings.waterHandleStringProperty,
           helpText: handleHelpText,
+          response,
           direction: "upDown",
           step: (_dx, dy) => nudgeSize(dy),
         },
@@ -472,6 +510,7 @@ export class RelatedRatesView extends LessonView {
         keyboard: {
           name: strings.ladderFootStringProperty,
           helpText: handleHelpText,
+          response,
           direction: "leftRight",
           step: nudgeSize,
         },
@@ -490,6 +529,7 @@ export class RelatedRatesView extends LessonView {
         keyboard: {
           name: strings.ladderTopStringProperty,
           helpText: handleHelpText,
+          response,
           direction: "upDown",
           step: (_dx, dy) => {
             pause();
@@ -513,6 +553,7 @@ export class RelatedRatesView extends LessonView {
         keyboard: {
           name: strings.oilEdgeStringProperty,
           helpText: handleHelpText,
+          response,
           direction: "leftRight",
           step: nudgeSize,
         },
@@ -521,23 +562,34 @@ export class RelatedRatesView extends LessonView {
     }
   }
 
-  /** A velocity arrow in plot pixels, capped at MAX_ARROW and skipped when too short to see. */
-  private arrow(x: number, y: number, dx: number, dy: number, fill: typeof Colors.secondaryColorProperty): void {
-    const length = Math.hypot(dx, dy);
-    if (!(length > 3 && Number.isFinite(length))) {
-      return;
+  /**
+   * Draws the picture's velocity arrows in plot pixels, skipping any too short to see. If one
+   * would leave the picture (left of `right`) or pass MAX_ARROW, all are shortened by the same
+   * factor, so their lengths keep the ratio of the rates, and the picture says so.
+   */
+  private drawArrows(arrows: readonly VelocityArrow[], right: number): void {
+    const visible = arrows.filter(({ dx, dy }) => {
+      const length = Math.hypot(dx, dy);
+      return length > MIN_ARROW && Number.isFinite(length);
+    });
+    const area = new Bounds2(ARROW_INSET, ARROW_INSET, right, this.plot.heightInPixels - ARROW_INSET);
+    const factor = arrowFactor(visible, area, MAX_ARROW);
+    this.arrowsShortenedProperty.value = factor < 1;
+    for (const { x, y, dx, dy, fill } of visible) {
+      this.plot.layers.addChild(
+        new ArrowNode(x, y, x + dx * factor, y + dy * factor, {
+          fill,
+          stroke: null,
+          headHeight: 11,
+          headWidth: 13,
+          tailWidth: 4,
+          // A short arrow gets a smaller head rather than losing its shape.
+          isHeadDynamic: true,
+          scaleTailToo: true,
+          pickable: false,
+        }),
+      );
     }
-    const scale = Math.min(1, MAX_ARROW / length);
-    this.plot.layers.addChild(
-      new ArrowNode(x, y, x + dx * scale, y + dy * scale, {
-        fill,
-        stroke: null,
-        headHeight: 11,
-        headWidth: 13,
-        tailWidth: 4,
-        pickable: false,
-      }),
-    );
   }
 
   private draw(model: RelatedRatesModel): void {
@@ -589,8 +641,13 @@ export class RelatedRatesView extends LessonView {
     // Velocity components over one second, drawn in graph units.
     const px = plot.plotX(x);
     const py = plot.plotY(y);
-    this.arrow(px, py, plot.plotX(x + model.rateProperty.value) - px, 0, Colors.accentColorProperty);
-    this.arrow(px, py, 0, plot.plotY(y + model.actualRate) - py, Colors.secondaryColorProperty);
+    this.drawArrows(
+      [
+        { x: px, y: py, dx: plot.plotX(x + model.rateProperty.value) - px, dy: 0, fill: Colors.accentColorProperty },
+        { x: px, y: py, dx: 0, dy: plot.plotY(y + model.actualRate) - py, fill: Colors.secondaryColorProperty },
+      ],
+      plot.widthInPixels - ARROW_INSET,
+    );
   }
 
   /** |linked rate| against the measurement at the current input rate, with the present state marked. */
@@ -688,12 +745,17 @@ export class RelatedRatesView extends LessonView {
     plot.layers.addChild(
       new Line(x, surface, x + half, surface, { stroke: Colors.secondaryColorProperty, lineWidth: 2 }),
     );
-    this.arrow(
-      x - half - 22,
-      surface,
-      0,
-      -rise * ARROW_SECONDS * pixelsPerMetre["conical-tank"],
-      Colors.secondaryColorProperty,
+    this.drawArrows(
+      [
+        {
+          x: x - half - 22,
+          y: surface,
+          dx: 0,
+          dy: -rise * ARROW_SECONDS * pixelsPerMetre["conical-tank"],
+          fill: Colors.secondaryColorProperty,
+        },
+      ],
+      PICTURE_RIGHT,
     );
   }
 
@@ -710,8 +772,13 @@ export class RelatedRatesView extends LessonView {
     );
     layers.addChild(new Circle(6, { x: left, y: top, fill: Colors.secondaryColorProperty }));
     layers.addChild(new Circle(6, { x: end, y: floor, fill: Colors.secondaryColorProperty }));
-    this.arrow(end, floor - 22, footRate * ARROW_SECONDS * scale, 0, Colors.accentColorProperty);
-    this.arrow(left + 22, top, 0, -topRate * ARROW_SECONDS * scale, Colors.secondaryColorProperty);
+    this.drawArrows(
+      [
+        { x: end, y: floor - 22, dx: footRate * ARROW_SECONDS * scale, dy: 0, fill: Colors.accentColorProperty },
+        { x: left + 22, y: top, dx: 0, dy: -topRate * ARROW_SECONDS * scale, fill: Colors.secondaryColorProperty },
+      ],
+      PICTURE_RIGHT,
+    );
     const xText = text("x", 18);
     xText.centerX = (left + end) / 2;
     xText.top = floor + 13;
@@ -736,12 +803,17 @@ export class RelatedRatesView extends LessonView {
     );
     this.plot.layers.addChild(new Line(x, y, x + pixels, y, { stroke: Colors.secondaryColorProperty, lineWidth: 2 }));
     const diagonal = Math.SQRT1_2;
-    this.arrow(
-      x + pixels * diagonal,
-      y - pixels * diagonal,
-      growth * ARROW_SECONDS * oil.scale * diagonal,
-      -growth * ARROW_SECONDS * oil.scale * diagonal,
-      Colors.secondaryColorProperty,
+    this.drawArrows(
+      [
+        {
+          x: x + pixels * diagonal,
+          y: y - pixels * diagonal,
+          dx: growth * ARROW_SECONDS * oil.scale * diagonal,
+          dy: -growth * ARROW_SECONDS * oil.scale * diagonal,
+          fill: Colors.secondaryColorProperty,
+        },
+      ],
+      PICTURE_RIGHT,
     );
     const label = text("r", 18);
     label.centerX = x + pixels / 2;

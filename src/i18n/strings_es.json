@@ -37,7 +37,8 @@
     "smallerTrend": "Aquí |{{output}}| disminuye cuando {{size}} crece.",
     "nextStep": "Siguiente paso",
     "hideSteps": "Ocultar pasos",
-    "gateGraph": "Predice primero: la gráfica de la tasa vinculada frente a la medida aparece cuando respondas."
+    "gateGraph": "Predice primero: la gráfica de la tasa vinculada frente a la medida aparece cuando respondas.",
+    "arrowsShortened": "Flechas acortadas, no están a escala"
   },
   "a11y": {
     "ruleLab": {

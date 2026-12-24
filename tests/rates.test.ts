@@ -116,4 +116,57 @@ describe("related rates", () => {
     preferences.reset();
     expect(preferences.predictFirstProperty.value).toBe(true);
   });
+
+  it("cannot advance from the end of the range that the input rate points to", () => {
+    const model = new RelatedRatesModel("rule-lab");
+    model.rule.value = "circle";
+    expect(model.canAdvanceProperty.value).toBe(true);
+    model.sizeProperty.value = settings.circle.max;
+    expect(model.canAdvanceProperty.value).toBe(false);
+    model.timer.isPlayingProperty.value = true;
+    model.step(0.1);
+    expect(model.timer.isPlayingProperty.value).toBe(false);
+    expect(model.timer.timeProperty.value).toBe(0);
+    expect(model.sizeProperty.value).toBe(settings.circle.max);
+    // Time may pass at a zero rate, and a reversed rate moves away from the end.
+    model.rateProperty.value = 0;
+    expect(model.canAdvanceProperty.value).toBe(true);
+    model.rateProperty.value = -0.5;
+    expect(model.canAdvanceProperty.value).toBe(true);
+    model.sizeProperty.value = settings.circle.min;
+    expect(model.canAdvanceProperty.value).toBe(false);
+    model.dispose();
+  });
+
+  it("stops offering to advance once playback arrives at the end", () => {
+    const model = new RelatedRatesModel("sliding-ladder");
+    model.stepOnce(100);
+    expect(model.sizeProperty.value).toBe(settings["sliding-ladder"].max);
+    expect(model.canAdvanceProperty.value).toBe(false);
+    model.dispose();
+  });
+
+  it("resets its whole state", () => {
+    const model = new RelatedRatesModel("rule-lab");
+    model.rule.value = "sine";
+    model.rateProperty.value = -0.25;
+    model.sizeProperty.value = 4;
+    model.stepOnce(0.2);
+    model.prediction.commit("larger");
+    model.revealStep();
+    model.timer.isPlayingProperty.value = true;
+    model.reset();
+    expect(model.rule.value).toBe("chain");
+    expect(model.sizeProperty.value).toBe(settings.chain.start);
+    expect(model.rateProperty.value).toBe(settings.chain.rate);
+    expect(model.timer.timeProperty.value).toBe(0);
+    expect(model.timer.isPlayingProperty.value).toBe(false);
+    expect(model.prediction.choiceProperty.value).toBeNull();
+    expect(model.prediction.answeredAs).toBeNull();
+    expect(model.prediction.verdictProperty.value).toBeNull();
+    expect(model.explored.value).toBe(false);
+    expect(model.revealed.value).toBe(0);
+    expect(model.canAdvanceProperty.value).toBe(true);
+    model.dispose();
+  });
 });

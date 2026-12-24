@@ -70,6 +70,8 @@ via Euler stepping on the dependent measurement:
 
 When an advance reaches either end of the measurement range, the state clamps to that
 boundary, elapsed time increases by the exact arrival time, and playback stops automatically.
+**Play** and **Step** stay disabled there until the input rate is reversed (or set to zero) or the
+measurement moves.
 
 ### Trend prediction
 
@@ -97,7 +99,9 @@ relation changes (or on Reset All).
 - **Constant input rate per step:** Input rates are piecewise constant as set by the slider,
   and Rule Lab uses dimensionless quantities except for time \(t\) in seconds.
 - **Capped velocity arrows:** Arrows represent 1 s of velocity on Rule Lab and 3 s on the
-  physical scenes, capped at a fixed maximum pixel length so steep rates remain readable.
+  physical scenes. When an arrow would leave the picture or pass a maximum length, every arrow
+  in it is shortened by the same factor, so their ratio still shows the ratio of the rates, and
+  a note says they are not to scale.
 
 ## References
 
