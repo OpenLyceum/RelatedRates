@@ -297,6 +297,7 @@ export function slider(
             return enabledRange ? enabledRange.constrainValue(snapped) : snapped;
           },
           keyboardStep: step,
+          shiftKeyboardStep: step,
         }
       : {}),
   });
